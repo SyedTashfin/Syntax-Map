@@ -1,0 +1,17 @@
+.DS_Store
+.vs/
+node_modules/
+build/
+coverage/
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+*.crt
+*.csr
+*.p12
+*.pfx
+*.sqlite
+*.sqlite3
+*.db

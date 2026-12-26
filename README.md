@@ -1,149 +1,59 @@
-# Syntax Map — Digital English Tense Learning Platform
+# Syntax Map — interactive English grammar prototype
 
-Syntax Map is an interactive web application designed to digitalize English tense learning for French classrooms. It replaces traditional grammar books with a modern, engaging experience that includes a Tense Map, quizzes, notepad, and multiplayer features.
+An English-grammar classroom prototype originally developed in the Linguistic Communication project context. The problem is helping learners navigate tense relationships visually, practise questions, and revisit their mistakes rather than treating grammar as a static reference book.
 
-**Case study:** [SyntaxMap — Interactive Grammar Prototype & Multi-Tenant Design](https://syedtashfin.com/case-studies/syntaxmap-secure-multitenant-ai)
+[Portfolio case study](https://syedtashfin.com/case-studies/syntaxmap-secure-multitenant-ai) · [Local verification](#local-verification) · [Security and limitations](#security-and-limitations)
 
-## Features
+## What the repository contains
 
-- **Tense Map Visualization**: Interactive diagram to understand English tenses.
-- **Notepad**: Students can take notes and track mistakes.
-- **Question Bank**: Admin/teachers can add and manage questions.
-- **Admin Panel**: Manage courses, items, and questions.
-- **Multiplayer Mode**: (Upcoming) Real-time quiz competition like Kahoot.
-- **Role-based Access**:
-  - **Admin** – Full control over content and users.
-  - **Teacher** – Create classes, assign homework, track students.
-  - **Student** – Access lessons, take quizzes, join multiplayer.
-- **Guest Mode**: Public users can try features without signing up (coming soon).
+This is a legacy code snapshot, not an actively operated production service. The source includes React grammar maps, quizzes, notepad and course/question management interfaces, along with Express resource routes and Colyseus room implementations for multiplayer experiments. The presence of those modules does not demonstrate that every workflow is integrated, secure, or deployed.
 
-## Tech Stack
-
-- **Frontend**: React (Create React App)
-- **Backend**: Node.js (Express), Colyseus (for multiplayer)
-- **Database**: Supabase (PostgreSQL)
-- **Authentication**: JWT
-- **Deployment**: Vercel (Frontend) + Render/Heroku (Backend)
-
-## Project Structure
-
-```
-SyntaxMap/
-│
-├── SyntaxMap-Front-main 2/      # React Frontend
-│   ├── src/
-│   ├── package.json
-│   ├── .env.example
-│
-└── SyntaxMap-Back-main 2/       # Node.js Backend
-    ├── routes/
-    ├── app.js
-    ├── package.json
-    ├── .env.example
+```text
+Learner/teacher interface (React)
+       │  HTTP + WebSocket
+       ▼
+Express resource routes / Colyseus rooms (Node.js)
+       │                        │
+       ▼                        ▼
+PostgreSQL adapter          configurable mail integration
 ```
 
-## Getting Started
+| Directory | Purpose |
+| --- | --- |
+| `SyntaxMap-Front-main 2/` | React 17 frontend built with Create React App 4 |
+| `SyntaxMap-Back-main 2/` | Legacy Express, Colyseus, PostgreSQL and JWT code |
 
-### 1. Prerequisites
+The repository preserves original employer-context code; it is not a claim of sole authorship or a new open-source distribution licence. No separate licence grant is supplied in this checkout. Refer to the relevant rights holder before reuse or redistribution.
 
-- Node.js (v18+ recommended)
-- npm or yarn
-- Supabase account (for database)
+## Local verification
 
-### 2. Clone the Repository
+A complete connected classroom environment is not provided. The safe verification path below uses Node 24, locked npm dependencies, isolated unit tests and syntax checks, with no PostgreSQL database, mail service, classroom records, credentials, or remote application calls. The original frontend declared Node 14; the old Create React App toolchain requires a legacy OpenSSL compatibility option for the local build on modern Node. That option is for compiling the snapshot only, not a production recommendation.
 
 ```bash
-git clone <your-repo-url>
-cd SyntaxMap
+git clone https://github.com/SyedTashfin/Syntax-Map.git
+cd Syntax-Map
+(cd 'SyntaxMap-Front-main 2' && npm ci --ignore-scripts --legacy-peer-deps)
+(cd 'SyntaxMap-Front-main 2' && CI=true npm test -- --watchAll=false --runInBand)
+(cd 'SyntaxMap-Back-main 2' && npm ci --ignore-scripts --legacy-peer-deps)
+(cd 'SyntaxMap-Back-main 2' && find . -path './node_modules' -prune -o -name '*.js' -print0 | xargs -0 -n1 node --check)
 ```
 
-### 3. Set Up Environment Variables
-
-Create `.env` files for both **frontend** and **backend** based on `.env.example`.
-
-Frontend `.env`:
-
-```
-REACT_APP_API_BASE_URL=http://localhost:3000
-SUPABASE_URL=https://<your-supabase-url>
-SUPABASE_ANON_KEY=<your-anon-key>
-```
-
-Backend `.env`:
-
-```
-PORT=3000
-SUPABASE_URL=https://<your-supabase-url>
-SUPABASE_SERVICE_ROLE_KEY=<your-service-role-key>
-JWT_SECRET=your-secret
-```
-
-### 4. Install Dependencies
-
-**Frontend**
+To compile the frontend without starting or deploying it:
 
 ```bash
-cd "SyntaxMap-Front-main 2"
-npm install
+cd 'SyntaxMap-Front-main 2'
+REACT_APP_API_URL=http://127.0.0.1:9 \
+REACT_APP_API_BASE_URL=http://127.0.0.1:9 \
+REACT_APP_TENSEMAP_URL=http://127.0.0.1:9 \
+NODE_OPTIONS=--openssl-legacy-provider CI=false npm run build
 ```
 
-**Backend**
+The `CI=false` build compiles a historical source tree while reporting known lint warnings; a strict `CI=true` build currently fails on those warnings. This is not a lint-clean or release-ready application. The local verification workflow does not launch a backend or publish the frontend.
 
-```bash
-cd "../SyntaxMap-Back-main 2"
-npm install
-```
+## Security and limitations
 
-### 5. Run the App
-
-**Backend**
-
-```bash
-cd "SyntaxMap-Back-main 2"
-npm start
-```
-
-**Frontend**
-
-In a new terminal:
-
-```bash
-cd "SyntaxMap-Front-main 2"
-npm start
-```
-
-- Frontend will run on: `http://localhost:3001`
-- Backend will run on: `http://localhost:3000`
-
-### 6. Login Credentials (Test Account)
-
-```
-Admin:
-Email: admin@test.com
-Password: 1234
-```
-
-## Database Setup (Supabase)
-
-1. Create a new **Supabase project**.
-2. Create the following tables:
-   - `users` (id, name, email, role)
-   - `questions` (id, question, options, answer)
-   - `courses` (id, title, description)
-   - `notes`, `classes`, etc.
-3. Enable **Row Level Security** and policies for roles.
-4. Insert sample data (see `sample-data.sql` if provided).
-
-## Roadmap
-
-- [x] Tense Map
-- [x] Notepad
-- [x] Question Management
-- [ ] Guest Mode
-- [ ] Teacher & Student Dashboards
-- [ ] Multiplayer Quiz Game
-- [ ] Mobile Optimization
-
-## License
-
-MIT License © 2025 Linguistic Communication
+- This repository includes aging dependencies and known security advisories. Do not expose the prototype to the Internet or connect it to live student/teacher data. Run `npm audit` in both package directories to inspect current dependency findings. [Security policy](SECURITY.md).
+- The backend expects a separately configured PostgreSQL instance and authentication/email settings. Workspace documentation is not a complete schema or provisioning guide; no production connection settings or test-account login are supplied.
+- The historical deployment and browser-E2E configuration is retained as provenance, not an invitation to execute it. There is no verified public application deployment from this repository. Do not run old deploy commands against employer systems.
+- The local tests cover isolated frontend navigation and syntax/compilation checks; they do not prove role enforcement, authentication security, multiplayer correctness, or application-wide accessibility. No production or end-to-end classroom testing is claimed.
+- Credential owner review and retirement of previously committed local TLS material are required; current-tree removal is not revocation or history erasure.
