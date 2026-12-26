@@ -1,0 +1,35 @@
+name: Legacy dependency advisory audit
+on:
+  schedule:
+    - cron: '15 7 * * 1'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - label: frontend
+            directory: SyntaxMap-Front-main 2
+          - label: backend
+            directory: SyntaxMap-Back-main 2
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '24'
+      - name: Audit locked dependencies; do not suppress findings
+        working-directory: ${{ matrix.directory }}
+        run: npm audit --json --ignore-scripts > "$RUNNER_TEMP/advisory-audit.json"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: legacy-${{ matrix.label }}-advisory-audit
+          path: ${{ runner.temp }}/advisory-audit.json
+          retention-days: 7

@@ -1,0 +1,78 @@
+name: Legacy source verification
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: legacy-verification-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  frontend:
+    name: legacy-frontend-build-and-tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    defaults:
+      run:
+        working-directory: SyntaxMap-Front-main 2
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '24'
+      - name: Install locked dependencies without lifecycle scripts
+        run: npm ci --ignore-scripts --legacy-peer-deps --no-audit --no-fund
+      - name: Verify isolated navigation components
+        run: CI=true npm test -- --watchAll=false --runInBand
+      - name: Compile legacy snapshot (known lint warnings remain visible)
+        env:
+          REACT_APP_API_URL: http://127.0.0.1:9
+          REACT_APP_API_BASE_URL: http://127.0.0.1:9
+          REACT_APP_TENSEMAP_URL: http://127.0.0.1:9
+          NODE_OPTIONS: --openssl-legacy-provider
+          CI: 'false'
+        run: |
+          npm run build
+          test -f build/index.html
+  backend:
+    name: legacy-backend-syntax-and-lock
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    defaults:
+      run:
+        working-directory: SyntaxMap-Back-main 2
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '24'
+      - name: Install locked dependencies without lifecycle scripts
+        run: npm ci --ignore-scripts --legacy-peer-deps --no-audit --no-fund
+      - name: Check JavaScript syntax without starting a service
+        run: find . -path './node_modules' -prune -o -name '*.js' -print0 | xargs -0 -n1 node --check
+  tracking-boundary:
+    name: legacy-tracked-file-boundary
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Reject tracked local credentials and editor artifacts
+        run: |
+          python3 - <<'PY'
+          import pathlib, subprocess
+          paths = subprocess.check_output(['git', 'ls-files', '-z']).decode().split('\0')
+          for name in paths:
+              p = pathlib.PurePosixPath(name)
+              if (p.name == '.DS_Store' or '.vs' in p.parts or
+                  p.suffix.lower() in {'.key', '.pem', '.crt', '.csr', '.p12', '.pfx', '.sqlite', '.sqlite3', '.db'} or
+                  (p.name.startswith('.env') and p.name != '.env.example')):
+                  raise SystemExit('Tracked local credential/editor artifact: remove without printing contents.')
+          PY
